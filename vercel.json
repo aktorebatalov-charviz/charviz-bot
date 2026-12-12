@@ -1,0 +1,7 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "cd ai-office && npm run build",
+  "outputDirectory": "ai-office/.next",
+  "installCommand": "cd ai-office && npm install",
+  "devCommand": "cd ai-office && npm run dev"
+}
