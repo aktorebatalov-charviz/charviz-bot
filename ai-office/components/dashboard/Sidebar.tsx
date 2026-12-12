@@ -13,14 +13,16 @@ import {
   Paintbrush,
   Settings,
   Zap,
+  Building2,
 } from 'lucide-react';
 
 const NAV = [
-  { href: '/',             label: 'Dashboard',   icon: LayoutDashboard },
+  { href: '/dashboard',    label: 'Dashboard',   icon: LayoutDashboard },
+  { href: '/organization', label: 'Офис',         icon: Building2 },
   { href: '/agents',       label: 'Агенты',       icon: Users },
   { href: '/tasks',        label: 'Задачи',       icon: ListTodo },
   { href: '/approvals',    label: 'Одобрения',    icon: CheckCircle },
-  { href: '/analytics',   label: 'Аналитика',    icon: BarChart3 },
+  { href: '/analytics',    label: 'Аналитика',    icon: BarChart3 },
   { href: '/intelligence', label: 'Разведка',     icon: Search },
   { href: '/studio',       label: 'Студия',       icon: Paintbrush },
   { href: '/settings',     label: 'Настройки',    icon: Settings },
@@ -45,7 +47,7 @@ export function Sidebar() {
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {NAV.map(({ href, label, icon: Icon }) => {
-          const active = path === href || (href !== '/' && path.startsWith(href));
+          const active = path === href || (href !== '/dashboard' && path.startsWith(href));
           return (
             <Link
               key={href}
