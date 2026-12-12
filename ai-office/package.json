@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "googleapis": "^144.0.0",
     "@ai-sdk/anthropic": "^4.0.120",
     "@auth/drizzle-adapter": "^1.11.3",
     "@mastra/core": "^1.89.0",
