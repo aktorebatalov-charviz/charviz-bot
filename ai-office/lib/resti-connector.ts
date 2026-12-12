@@ -5,7 +5,6 @@
 
 export type { ConnectionStatus } from './resti-status';
 export { getConnectionStatus } from './resti-status';
-import type { ConnectionStatus } from './resti-status';
 
 export interface RestiClient {
   id: string;
