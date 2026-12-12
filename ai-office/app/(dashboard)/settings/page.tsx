@@ -25,6 +25,20 @@ const INTEGRATIONS: Integration[] = [
     setupHint: 'Firebase Console → Project Settings → Service Accounts → Generate new private key',
   },
   {
+    id: 'google-calendar',
+    icon: '📅',
+    name: 'Google Calendar — Claude Duet',
+    description: 'Агент создаёт события встреч → Claude Duet видит их в "Как выглядит моя неделя?" → пуш на iPhone CEO.',
+    status: 'needs_connection',
+    envVars: [
+      { name: 'GOOGLE_CALENDAR_CLIENT_ID', hint: 'Google Cloud Console → APIs → Credentials → OAuth 2.0' },
+      { name: 'GOOGLE_CALENDAR_CLIENT_SECRET', hint: 'Google Cloud Console → Credentials → OAuth 2.0 → Client secret' },
+      { name: 'GOOGLE_CALENDAR_REFRESH_TOKEN', hint: 'Запусти: npx ts-node scripts/get-google-token.ts' },
+      { name: 'GOOGLE_CALENDAR_ID', hint: 'primary — для основного календаря' },
+    ],
+    setupHint: 'Google Cloud Console → APIs & Services → Google Calendar API → Enable → Credentials → Create OAuth 2.0',
+  },
+  {
     id: 'anthropic',
     icon: '🤖',
     name: 'Anthropic API',
