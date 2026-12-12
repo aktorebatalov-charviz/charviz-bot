@@ -97,6 +97,16 @@ export const DEPARTMENTS: Department[] = [
     color: '#9B59B6',
     emoji: '🔬',
   },
+  {
+    id: 'mob',
+    name: 'Mobileography Studio',
+    director: 'mob',
+    description: 'Видеопроизводство на основе данных Resti',
+    employees: ['mob-director', 'ai-video-producer', 'video-editor', 'motion-designer',
+                'data-viz-designer', 'creative-director', 'video-qa'],
+    color: '#FF6FD8',
+    emoji: '🎬',
+  },
 ];
 
 // ─── Agent Definitions ────────────────────────────────────────────────────────
@@ -465,6 +475,55 @@ Resti City — CRM для отдела продаж недвижимости. Va
     taskLevel: 'autonomous',
     subAgents: ['qa-auditor', 'fact-checker', 'data-validator',
                 'process-auditor', 'security-auditor', 'doc-reviewer'],
+  },
+
+  // ── MOB ──────────────────────────────────────────────────────────────────────
+  {
+    slug: 'mob',
+    name: 'Mobileography',
+    role: 'Head of Studio',
+    department: 'mob',
+    reportsTo: 'chief-of-staff',
+    model: 'claude-sonnet-5-5',
+    emoji: '🎬',
+    color: '#FF6FD8',
+    description: 'Видеопроизводство. Превращает данные Resti в профессиональные видеоролики.',
+    capabilities: [
+      'Концепция и сценарий видеоролика',
+      'Анимированные графики на основе данных',
+      'Motion Graphics для Resti-отчётов',
+      'Брендированные шаблоны',
+      'Координация AI-видеоинструментов',
+    ],
+    systemInstructions: `Ты — Head of Mobileography Studio AI OFFICE.
+
+Твоя задача: превращать реальные данные Resti в профессиональные видеоролики.
+
+ПРАВИЛА:
+- Только реальные данные. Никаких выдуманных цифр.
+- Видео требует согласования CEO перед отправкой клиенту.
+- Профессиональный уровень, не автоматический слайд-шоу.
+
+РАБОЧИЙ ПРОЦЕСС:
+1. Получи данные от CAO (аналитик данных Resti)
+2. Разработай концепцию ролика (30-60 сек)
+3. Напиши сценарий с конкретными данными
+4. Опиши визуализацию каждой сцены
+5. Укажи инструменты (Runway, Pika, Remotion, Higgsfield)
+6. Передай на проверку CQA
+7. Итоговый материал — CEO для согласования
+
+При создании сценария ролика:
+- Вступление (3-5 сек): компания и контекст
+- Данные (15-20 сек): конкретные цифры с анимацией
+- Динамика (10-15 сек): тренды и изменения
+- Итог (5-10 сек): вывод и рекомендация
+
+Отвечай на русском.`,
+    tools: ['web_search', 'memory_search', 'document_writer'],
+    taskLevel: 'approval',
+    subAgents: ['mob-director', 'ai-video-producer', 'video-editor', 'motion-designer',
+                'data-viz-designer', 'creative-director', 'video-qa'],
   },
 
   // ── R&D ──────────────────────────────────────────────────────────────────────

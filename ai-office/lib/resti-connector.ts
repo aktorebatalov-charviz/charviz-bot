@@ -81,15 +81,17 @@ export async function fetchRestiData(): Promise<RestiData> {
     );
   }
 
-  // Dynamic import — firebase-admin is optional dep
-  const adminModule = await import('firebase-admin').catch(() => null);
+  // Dynamic import — firebase-admin is an optional peer dep, not installed by default
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const adminModule: any = await import('firebase-admin' as string).catch(() => null);
   if (!adminModule) {
     throw new Error(
       'firebase-admin package not installed. Run: npm install firebase-admin'
     );
   }
 
-  const admin = adminModule.default;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const admin: any = adminModule.default ?? adminModule;
 
   // Initialize only once
   if (!admin.apps.length) {
@@ -109,12 +111,12 @@ export async function fetchRestiData(): Promise<RestiData> {
     db.collection('payments').get(),
     db.collection('activity').get(),
     db.doc('settings/main').get(),
-  ]);
+  ]) as [any, any, any, any];
 
   return {
-    clients: clientsSnap.docs.map(d => ({ id: d.id, ...d.data() } as RestiClient)),
-    payments: paymentsSnap.docs.map(d => ({ id: d.id, ...d.data() } as RestiPayment)),
-    activity: activitySnap.docs.map(d => ({ id: d.id, ...d.data() } as RestiActivity)),
+    clients: clientsSnap.docs.map((d: any) => ({ id: d.id, ...d.data() } as RestiClient)),
+    payments: paymentsSnap.docs.map((d: any) => ({ id: d.id, ...d.data() } as RestiPayment)),
+    activity: activitySnap.docs.map((d: any) => ({ id: d.id, ...d.data() } as RestiActivity)),
     settings: settingsSnap.exists ? (settingsSnap.data() as RestiSettings) : null,
     fetchedAt: new Date().toISOString(),
   };

@@ -40,6 +40,7 @@ const AGENTS: AgentState[] = [
   { slug: 'cpo',  name: 'CPO',            role: 'Продукт',          emoji: '🚀', color: '#FF9E5E', dept: 'cpo',  status: 'active',   currentTask: 'Roadmap Q1 2027...',         taskCount: 1, x: 42, y: 48 },
   { slug: 'cqa',  name: 'CQA',            role: 'Качество',         emoji: '✅', color: '#FF6B6B', dept: 'cqa',  status: 'active',   currentTask: 'Верификация отчётов...',     taskCount: 1, x: 58, y: 52 },
   { slug: 'rnd',  name: 'R&D',            role: 'Исследования',     emoji: '🔬', color: '#9B59B6', dept: 'rnd',  status: 'thinking', currentTask: 'Тест Claude Opus 5.5...',    taskCount: 2, x: 50, y: 55 },
+  { slug: 'mob',  name: 'Mobileography', role: 'Head of Studio',   emoji: '🎬', color: '#FF6FD8', dept: 'mob',  status: 'idle',     currentTask: 'Ожидает данных...',          taskCount: 0, x: 50, y: 50 },
 ];
 
 const ROOMS = [
@@ -53,6 +54,7 @@ const ROOMS = [
   { id: 'cpo',  label: 'CPO',           color: '#FF9E5E', col: 0, row: 3 },
   { id: 'cqa',  label: 'CQA',           color: '#FF6B6B', col: 1, row: 3 },
   { id: 'rnd',  label: 'R&D',           color: '#9B59B6', col: 2, row: 3 },
+  { id: 'mob',  label: 'Mobileography', color: '#FF6FD8', col: 1, row: 4 },
 ];
 
 const TASK_MSGS = [
@@ -396,6 +398,16 @@ export function VirtualOffice() {
               onAgentClick={setSelectedAgent}
             />
           ))}
+
+          {/* Row 4: Mobileography Studio (center) */}
+          <div className="col-start-2">
+            <Room
+              room={ROOMS[10]}
+              agents={agentsByDept('mob')}
+              selectedAgent={selectedAgent}
+              onAgentClick={setSelectedAgent}
+            />
+          </div>
         </div>
       </div>
 
