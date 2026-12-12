@@ -1,0 +1,12 @@
+{
+  "name": "charviz-bot",
+  "private": true,
+  "scripts": {
+    "build": "cd ai-office && npm run build",
+    "dev": "cd ai-office && npm run dev",
+    "start": "cd ai-office && npm start"
+  },
+  "dependencies": {
+    "next": "16.5.1"
+  }
+}
