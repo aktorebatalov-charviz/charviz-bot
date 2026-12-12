@@ -15,46 +15,36 @@ interface AgentState {
   status: 'active' | 'working' | 'idle' | 'thinking';
   currentTask: string;
   taskCount: number;
-  x: number;  // position within room 0-100
-  y: number;
-}
-
-interface Packet {
-  id: string;
-  from: string;
-  to: string;
-  label: string;
-  progress: number; // 0–1
 }
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
 const AGENTS: AgentState[] = [
-  { slug: 'cos',  name: 'Chief of Staff', role: 'Координатор',      emoji: '🎯', color: '#C5F23A', dept: 'exec', status: 'working',  currentTask: 'Маршрутизация задачи CEO...', taskCount: 3, x: 50, y: 50 },
-  { slug: 'cto',  name: 'CTO',            role: 'Тех. директор',    emoji: '💻', color: '#5BC6F2', dept: 'cto',  status: 'working',  currentTask: 'Ревью архитектуры Resti...', taskCount: 5, x: 40, y: 45 },
-  { slug: 'coo',  name: 'COO',            role: 'Опер. директор',   emoji: '⚙️', color: '#3FD99A', dept: 'coo',  status: 'active',   currentTask: 'Контроль дедлайнов...',      taskCount: 1, x: 55, y: 40 },
-  { slug: 'cmo',  name: 'CMO',            role: 'Маркетинг',        emoji: '🎨', color: '#FF6B7F', dept: 'cmo',  status: 'working',  currentTask: 'Готовит КП для Estaty...',   taskCount: 4, x: 45, y: 55 },
-  { slug: 'cco',  name: 'CCO',            role: 'Продажи',          emoji: '💼', color: '#F4C55A', dept: 'cco',  status: 'active',   currentTask: 'Анализ pipeline...',         taskCount: 3, x: 50, y: 42 },
-  { slug: 'cao',  name: 'CAO',            role: 'Аналитика',        emoji: '📊', color: '#B49CFF', dept: 'cao',  status: 'thinking', currentTask: 'Анализ MRR за ноябрь...',    taskCount: 2, x: 48, y: 50 },
-  { slug: 'cmi',  name: 'CMI',            role: 'Разведка',         emoji: '🔍', color: '#C5F23A', dept: 'cmi',  status: 'working',  currentTask: 'Исследует конкурентов...',   taskCount: 2, x: 52, y: 45 },
-  { slug: 'cpo',  name: 'CPO',            role: 'Продукт',          emoji: '🚀', color: '#FF9E5E', dept: 'cpo',  status: 'active',   currentTask: 'Roadmap Q1 2027...',         taskCount: 1, x: 42, y: 48 },
-  { slug: 'cqa',  name: 'CQA',            role: 'Качество',         emoji: '✅', color: '#FF6B6B', dept: 'cqa',  status: 'active',   currentTask: 'Верификация отчётов...',     taskCount: 1, x: 58, y: 52 },
-  { slug: 'rnd',  name: 'R&D',            role: 'Исследования',     emoji: '🔬', color: '#9B59B6', dept: 'rnd',  status: 'thinking', currentTask: 'Тест Claude Opus 5.5...',    taskCount: 2, x: 50, y: 55 },
-  { slug: 'mob',  name: 'Mobileography', role: 'Head of Studio',   emoji: '🎬', color: '#FF6FD8', dept: 'mob',  status: 'idle',     currentTask: 'Ожидает данных...',          taskCount: 0, x: 50, y: 50 },
+  { slug: 'cos',  name: 'Chief of Staff', role: 'Координатор',      emoji: '🎯', color: '#C5F23A', dept: 'exec', status: 'working',  currentTask: 'Маршрутизация задачи CEO...', taskCount: 3 },
+  { slug: 'cto',  name: 'CTO',            role: 'Тех. директор',    emoji: '💻', color: '#5BC6F2', dept: 'cto',  status: 'working',  currentTask: 'Ревью архитектуры Resti...', taskCount: 5 },
+  { slug: 'coo',  name: 'COO',            role: 'Опер. директор',   emoji: '⚙️', color: '#3FD99A', dept: 'coo',  status: 'active',   currentTask: 'Контроль дедлайнов...',      taskCount: 1 },
+  { slug: 'cmo',  name: 'CMO',            role: 'Маркетинг',        emoji: '🎨', color: '#FF6B7F', dept: 'cmo',  status: 'working',  currentTask: 'Готовит КП для Estaty...',   taskCount: 4 },
+  { slug: 'cco',  name: 'CCO',            role: 'Продажи',          emoji: '💼', color: '#F4C55A', dept: 'cco',  status: 'active',   currentTask: 'Анализ pipeline...',         taskCount: 3 },
+  { slug: 'cao',  name: 'CAO',            role: 'Аналитика',        emoji: '📊', color: '#B49CFF', dept: 'cao',  status: 'thinking', currentTask: 'Анализ MRR за ноябрь...',    taskCount: 2 },
+  { slug: 'cmi',  name: 'CMI',            role: 'Разведка',         emoji: '🔍', color: '#C5F23A', dept: 'cmi',  status: 'working',  currentTask: 'Исследует конкурентов...',   taskCount: 2 },
+  { slug: 'cpo',  name: 'CPO',            role: 'Продукт',          emoji: '🚀', color: '#FF9E5E', dept: 'cpo',  status: 'active',   currentTask: 'Roadmap Q1 2027...',         taskCount: 1 },
+  { slug: 'cqa',  name: 'CQA',            role: 'Качество',         emoji: '✅', color: '#FF6B6B', dept: 'cqa',  status: 'active',   currentTask: 'Верификация отчётов...',     taskCount: 1 },
+  { slug: 'rnd',  name: 'R&D',            role: 'Исследования',     emoji: '🔬', color: '#9B59B6', dept: 'rnd',  status: 'thinking', currentTask: 'Тест Claude Opus 5.5...',    taskCount: 2 },
+  { slug: 'mob',  name: 'Mobileography', role: 'Head of Studio',   emoji: '🎬', color: '#FF6FD8', dept: 'mob',  status: 'idle',     currentTask: 'Ожидает данных...',          taskCount: 0 },
 ];
 
 const ROOMS = [
-  { id: 'exec', label: 'Chief of Staff', color: '#C5F23A', col: 1, row: 0, colspan: 1 },
-  { id: 'cto',  label: 'CTO',           color: '#5BC6F2', col: 0, row: 1 },
-  { id: 'coo',  label: 'COO',           color: '#3FD99A', col: 1, row: 1 },
-  { id: 'cmo',  label: 'CMO',           color: '#FF6B7F', col: 2, row: 1 },
-  { id: 'cco',  label: 'CCO',           color: '#F4C55A', col: 0, row: 2 },
-  { id: 'cao',  label: 'CAO',           color: '#B49CFF', col: 1, row: 2 },
-  { id: 'cmi',  label: 'CMI',           color: '#C5F23A', col: 2, row: 2 },
-  { id: 'cpo',  label: 'CPO',           color: '#FF9E5E', col: 0, row: 3 },
-  { id: 'cqa',  label: 'CQA',           color: '#FF6B6B', col: 1, row: 3 },
-  { id: 'rnd',  label: 'R&D',           color: '#9B59B6', col: 2, row: 3 },
-  { id: 'mob',  label: 'Mobileography', color: '#FF6FD8', col: 1, row: 4 },
+  { id: 'exec', label: 'Chief of Staff', color: '#C5F23A' },
+  { id: 'cto',  label: 'CTO',           color: '#5BC6F2' },
+  { id: 'coo',  label: 'COO',           color: '#3FD99A' },
+  { id: 'cmo',  label: 'CMO',           color: '#FF6B7F' },
+  { id: 'cco',  label: 'CCO',           color: '#F4C55A' },
+  { id: 'cao',  label: 'CAO',           color: '#B49CFF' },
+  { id: 'cmi',  label: 'CMI',           color: '#C5F23A' },
+  { id: 'cpo',  label: 'CPO',           color: '#FF9E5E' },
+  { id: 'cqa',  label: 'CQA',           color: '#FF6B6B' },
+  { id: 'rnd',  label: 'R&D',           color: '#9B59B6' },
+  { id: 'mob',  label: 'Mobileography', color: '#FF6FD8' },
 ];
 
 const TASK_MSGS = [
@@ -67,66 +57,217 @@ const TASK_MSGS = [
   'Данные обновлены',
 ];
 
-// ─── Agent Avatar ─────────────────────────────────────────────────────────────
+// ─── Workstation (Desk Scene) ─────────────────────────────────────────────────
 
-function AgentAvatar({ agent, onClick, selected }: {
+function Workstation({ agent, onClick, selected }: {
   agent: AgentState;
   onClick: () => void;
   selected: boolean;
 }) {
-  const isWorking = agent.status === 'working' || agent.status === 'thinking';
+  const isWorking  = agent.status === 'working';
+  const isThinking = agent.status === 'thinking';
+
+  // Per-agent animation delay so they don't all move in sync
+  const delay = `${(agent.slug.charCodeAt(0) % 11) * 0.18}s`;
 
   return (
     <button
       onClick={onClick}
-      className="absolute flex flex-col items-center gap-1 group"
-      style={{ left: `${agent.x}%`, top: `${agent.y}%`, transform: 'translate(-50%, -50%)' }}
+      className="group relative flex flex-col items-center cursor-pointer transition-transform duration-200 hover:scale-105 focus:outline-none"
     >
-      {/* Task bubble */}
-      {isWorking && (
-        <div
-          className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-medium opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10"
-          style={{ background: `${agent.color}20`, color: agent.color, border: `1px solid ${agent.color}40` }}
-        >
-          {agent.currentTask.slice(0, 28)}…
-        </div>
-      )}
-
-      {/* Avatar */}
+      {/* Hover tooltip — current task */}
       <div
-        className={clsx(
-          'relative flex items-center justify-center rounded-full text-lg transition-all duration-300',
-          isWorking ? 'w-10 h-10' : 'w-9 h-9',
-          selected && 'ring-2 ring-offset-1 ring-offset-transparent',
-        )}
+        className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-medium opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20"
+        style={{ background: `${agent.color}20`, color: agent.color, border: `1px solid ${agent.color}40` }}
+      >
+        {agent.currentTask.length > 26 ? agent.currentTask.slice(0, 26) + '…' : agent.currentTask}
+      </div>
+
+      {/* ── Monitor ── */}
+      <div className="relative flex flex-col items-center" style={{ marginBottom: -1 }}>
+        {/* Screen */}
+        <div
+          className="relative overflow-hidden"
+          style={{
+            width: 60,
+            height: 40,
+            borderRadius: 3,
+            background: '#060609',
+            border: `1.5px solid ${(isWorking || isThinking) ? agent.color + '70' : '#252530'}`,
+            boxShadow: isWorking
+              ? `0 0 14px ${agent.color}45, inset 0 0 10px ${agent.color}18`
+              : isThinking
+              ? `0 0 8px ${agent.color}28`
+              : 'none',
+            transition: 'box-shadow 0.5s ease, border-color 0.5s ease',
+          }}
+        >
+          {/* Screen ambient glow */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: isWorking
+                ? `radial-gradient(ellipse at 50% 60%, ${agent.color}14 0%, transparent 70%)`
+                : 'transparent',
+              animation: isWorking ? `screenGlow ${1.8}s ease-in-out infinite` : 'none',
+              animationDelay: delay,
+            }}
+          />
+
+          {/* Code / data lines */}
+          <div className="relative p-[5px] space-y-[3px]">
+            {[0.85, 0.65, 0.45, 0.28].map((w, i) => (
+              <div
+                key={i}
+                className="rounded-full"
+                style={{
+                  height: 2.5,
+                  width: `${w * 100}%`,
+                  background: isWorking
+                    ? `${agent.color}${['DD', 'AA', '77', '44'][i]}`
+                    : isThinking
+                    ? `${agent.color}${['55', '33', '22', '11'][i]}`
+                    : '#202028',
+                  animation: isWorking ? `codeLine ${1.2 + i * 0.3}s ease-in-out infinite` : 'none',
+                  animationDelay: `${i * 0.15 + parseFloat(delay)}s`,
+                  transition: 'background 0.5s ease',
+                }}
+              />
+            ))}
+            {/* Blinking cursor */}
+            <div
+              style={{
+                width: 5,
+                height: 4,
+                borderRadius: 1,
+                background: agent.color,
+                opacity: (isWorking || isThinking) ? 1 : 0,
+                animation: (isWorking || isThinking) ? 'cursorBlink 1.1s step-end infinite' : 'none',
+                animationDelay: delay,
+                marginTop: 1,
+                transition: 'opacity 0.3s',
+              }}
+            />
+          </div>
+
+          {/* Progress bar across bottom of screen (working only) */}
+          {isWorking && (
+            <div className="absolute bottom-0 left-0 right-0" style={{ height: 2, background: `${agent.color}20` }}>
+              <div
+                style={{
+                  height: '100%',
+                  background: agent.color,
+                  animation: 'progressScan 2.4s linear infinite',
+                  animationDelay: delay,
+                }}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Monitor stand — neck */}
+        <div
+          style={{
+            width: 8,
+            height: 5,
+            background: `${agent.color}20`,
+            borderRadius: '0 0 2px 2px',
+          }}
+        />
+      </div>
+
+      {/* ── Agent Head (above desk) ── */}
+      <div
+        className="relative flex items-center justify-center rounded-full text-sm"
         style={{
-          background: `${agent.color}20`,
-          boxShadow: isWorking ? `0 0 16px ${agent.color}50` : 'none',
-          ringColor: agent.color,
+          width: 26,
+          height: 26,
+          background: selected ? `${agent.color}30` : `${agent.color}18`,
+          border: `1.5px solid ${selected ? agent.color : agent.color + '40'}`,
+          zIndex: 2,
+          marginBottom: -4,
+          boxShadow: selected ? `0 0 10px ${agent.color}60` : 'none',
           animation: isWorking
-            ? 'agentBob 1.8s ease-in-out infinite'
-            : 'agentFloat 3s ease-in-out infinite',
-          animationDelay: `${agent.slug.length * 0.3}s`,
-        } as React.CSSProperties}
+            ? `headWork 1.7s ease-in-out infinite`
+            : isThinking
+            ? `headThink 2.9s ease-in-out infinite`
+            : agent.status === 'active'
+            ? `headActive 3.5s ease-in-out infinite`
+            : `headIdle 5s ease-in-out infinite`,
+          animationDelay: delay,
+        }}
       >
         {agent.emoji}
-
-        {/* Status ring */}
+        {/* Pulse ring when actively working */}
         {isWorking && (
           <span
-            className="absolute inset-0 rounded-full animate-ping opacity-30"
+            className="absolute inset-0 rounded-full animate-ping opacity-20"
             style={{ background: agent.color }}
           />
         )}
       </div>
 
-      {/* Name */}
-      <span
-        className="text-[9px] font-semibold tracking-wide"
-        style={{ color: agent.color }}
+      {/* ── Desk Surface ── */}
+      <div
+        className="relative flex items-center justify-center"
+        style={{
+          width: 72,
+          height: 12,
+          background: `linear-gradient(180deg, ${agent.color}22 0%, ${agent.color}0A 100%)`,
+          border: `1px solid ${agent.color}30`,
+          borderRadius: 3,
+          zIndex: 1,
+        }}
+      >
+        {/* Keyboard */}
+        <div
+          style={{
+            width: 38,
+            height: 6,
+            background: isWorking ? `${agent.color}35` : '#181820',
+            border: `1px solid ${isWorking ? agent.color + '55' : '#252530'}`,
+            borderRadius: 1.5,
+            transition: 'background 0.4s, border-color 0.4s',
+            animation: isWorking ? `keyboardType 0.35s ease-in-out infinite alternate` : 'none',
+            animationDelay: delay,
+          }}
+        />
+        {/* Coffee cup */}
+        <div
+          style={{
+            width: 7,
+            height: 8,
+            marginLeft: 4,
+            background: '#181820',
+            border: `1px solid #252530`,
+            borderRadius: '1px 1px 2px 2px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 5,
+          }}
+        >
+          ☕
+        </div>
+      </div>
+
+      {/* ── Name ── */}
+      <div
+        className="mt-1.5 text-[9px] font-semibold tracking-wide"
+        style={{ color: `${agent.color}90` }}
       >
         {agent.name}
-      </span>
+      </div>
+
+      {/* Task count badge */}
+      {agent.taskCount > 0 && (
+        <div
+          className="absolute -top-1 -right-1 flex items-center justify-center rounded-full text-[8px] font-bold leading-none"
+          style={{ width: 14, height: 14, background: agent.color, color: '#000' }}
+        >
+          {agent.taskCount}
+        </div>
+      )}
     </button>
   );
 }
@@ -143,52 +284,36 @@ function Room({ room, agents, selectedAgent, onAgentClick }: {
 
   return (
     <div
-      className="relative rounded-xl border overflow-hidden transition-all duration-300"
+      className="relative rounded-xl border overflow-hidden transition-all duration-500"
       style={{
-        borderColor: hasWorking ? `${room.color}50` : '#27272A',
-        background: hasWorking ? `${room.color}06` : '#0E0E12',
-        boxShadow: hasWorking ? `inset 0 0 40px ${room.color}08` : 'none',
+        borderColor: hasWorking ? `${room.color}45` : '#1C1C24',
+        background: hasWorking ? `${room.color}05` : '#0B0B0F',
+        boxShadow: hasWorking ? `inset 0 0 50px ${room.color}07` : 'none',
       }}
     >
-      {/* Room label */}
-      <div className="absolute top-2 left-3 flex items-center gap-1.5 z-10">
-        <span
-          className="text-[10px] font-semibold uppercase tracking-widest"
-          style={{ color: `${room.color}80` }}
-        >
-          {room.label}
-        </span>
-        {hasWorking && (
-          <span
-            className="w-1.5 h-1.5 rounded-full animate-pulse"
-            style={{ background: room.color }}
-          />
-        )}
-      </div>
-
-      {/* Task count */}
-      {agents[0] && agents[0].taskCount > 0 && (
-        <div
-          className="absolute top-2 right-3 text-[10px] font-bold z-10"
-          style={{ color: `${room.color}60` }}
-        >
-          {agents[0].taskCount}
-        </div>
-      )}
-
-      {/* Grid pattern */}
+      {/* Subtle floor grid */}
       <div
-        className="absolute inset-0 opacity-[0.03]"
+        className="absolute inset-0 opacity-[0.025] pointer-events-none"
         style={{
           backgroundImage: `linear-gradient(${room.color} 1px, transparent 1px), linear-gradient(90deg, ${room.color} 1px, transparent 1px)`,
-          backgroundSize: '20px 20px',
+          backgroundSize: '18px 18px',
         }}
       />
 
-      {/* Agents */}
-      <div className="relative w-full h-full min-h-[120px]">
+      {/* Room label */}
+      <div className="absolute top-2 left-3 flex items-center gap-1.5 z-10">
+        <span className="text-[9px] font-semibold uppercase tracking-widest" style={{ color: `${room.color}70` }}>
+          {room.label}
+        </span>
+        {hasWorking && (
+          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: room.color }} />
+        )}
+      </div>
+
+      {/* Workstations centered in room */}
+      <div className="flex items-end justify-center gap-6 pb-3 pt-10 px-3">
         {agents.map(agent => (
-          <AgentAvatar
+          <Workstation
             key={agent.slug}
             agent={agent}
             selected={selectedAgent === agent.slug}
@@ -200,49 +325,17 @@ function Room({ room, agents, selectedAgent, onAgentClick }: {
   );
 }
 
-// ─── Packet (message between rooms) ──────────────────────────────────────────
-
-function TaskPacket({ packet, fromColor }: { packet: Packet; fromColor: string }) {
-  return (
-    <div
-      className="absolute pointer-events-none z-20 flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-medium"
-      style={{
-        background: `${fromColor}25`,
-        color: fromColor,
-        border: `1px solid ${fromColor}40`,
-        opacity: packet.progress > 0.1 && packet.progress < 0.9 ? 1 : 0,
-        transition: 'opacity 0.3s',
-      }}
-    >
-      📨 {packet.label}
-    </div>
-  );
-}
-
 // ─── Detail Panel ─────────────────────────────────────────────────────────────
 
 function AgentDetailPanel({ agent, onClose }: { agent: AgentState; onClose: () => void }) {
-  const statusColors = {
-    active: 'text-emerald-400',
-    working: 'text-blue-400',
-    thinking: 'text-yellow-400',
-    idle: 'text-zinc-500',
-  };
-  const statusLabels = {
-    active: 'Активен',
-    working: 'Работает',
-    thinking: 'Думает',
-    idle: 'Ожидает',
-  };
+  const statusColors = { active: 'text-emerald-400', working: 'text-blue-400', thinking: 'text-yellow-400', idle: 'text-zinc-500' };
+  const statusLabels = { active: 'Активен', working: 'Работает', thinking: 'Думает', idle: 'Ожидает' };
 
   return (
-    <div className="absolute bottom-4 right-4 w-72 rounded-xl border border-zinc-800 bg-zinc-950/95 backdrop-blur-sm p-4 z-30 shadow-2xl">
+    <div className="absolute bottom-14 right-4 w-72 rounded-xl border border-zinc-800 bg-zinc-950/95 backdrop-blur-sm p-4 z-30 shadow-2xl">
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2.5">
-          <div
-            className="flex items-center justify-center w-10 h-10 rounded-xl text-xl"
-            style={{ background: `${agent.color}20` }}
-          >
+          <div className="flex items-center justify-center w-10 h-10 rounded-xl text-xl" style={{ background: `${agent.color}20` }}>
             {agent.emoji}
           </div>
           <div>
@@ -252,13 +345,10 @@ function AgentDetailPanel({ agent, onClose }: { agent: AgentState; onClose: () =
         </div>
         <button onClick={onClose} className="text-zinc-600 hover:text-zinc-400 text-xs">✕</button>
       </div>
-
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="text-xs text-zinc-600">Статус</span>
-          <span className={clsx('text-xs font-medium', statusColors[agent.status])}>
-            {statusLabels[agent.status]}
-          </span>
+          <span className={clsx('text-xs font-medium', statusColors[agent.status])}>{statusLabels[agent.status]}</span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-xs text-zinc-600">Задач</span>
@@ -266,10 +356,7 @@ function AgentDetailPanel({ agent, onClose }: { agent: AgentState; onClose: () =
         </div>
         <div>
           <div className="text-xs text-zinc-600 mb-1">Текущая задача</div>
-          <div
-            className="rounded-lg px-2.5 py-2 text-xs leading-relaxed"
-            style={{ background: `${agent.color}12`, color: `${agent.color}CC` }}
-          >
+          <div className="rounded-lg px-2.5 py-2 text-xs leading-relaxed" style={{ background: `${agent.color}12`, color: `${agent.color}CC` }}>
             {agent.currentTask}
           </div>
         </div>
@@ -279,10 +366,7 @@ function AgentDetailPanel({ agent, onClose }: { agent: AgentState; onClose: () =
             <span className="text-xs text-zinc-500">{Math.min(agent.taskCount * 20, 100)}%</span>
           </div>
           <div className="h-1 rounded-full bg-zinc-800">
-            <div
-              className="h-full rounded-full transition-all"
-              style={{ width: `${Math.min(agent.taskCount * 20, 100)}%`, background: agent.color }}
-            />
+            <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(agent.taskCount * 20, 100)}%`, background: agent.color }} />
           </div>
         </div>
       </div>
@@ -293,42 +377,30 @@ function AgentDetailPanel({ agent, onClose }: { agent: AgentState; onClose: () =
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export function VirtualOffice() {
-  const [agents, setAgents] = useState<AgentState[]>(AGENTS);
+  const [agents, setAgents]           = useState<AgentState[]>(AGENTS);
   const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
-  const [packets, setPackets] = useState<Packet[]>([]);
-  const [ticker, setTicker] = useState<string[]>([]);
-  const tickerRef = useRef<string[]>([]);
-
-  // Animate agents — random position drift within room
-  useEffect(() => {
-    const id = setInterval(() => {
-      setAgents(prev => prev.map(a => ({
-        ...a,
-        x: Math.max(25, Math.min(75, a.x + (Math.random() - 0.5) * 8)),
-        y: Math.max(25, Math.min(75, a.y + (Math.random() - 0.5) * 8)),
-      })));
-    }, 3000);
-    return () => clearInterval(id);
-  }, []);
+  const [ticker, setTicker]           = useState<string[]>([]);
+  const tickerRef                     = useRef<string[]>([]);
 
   // Simulate status changes
   useEffect(() => {
     const id = setInterval(() => {
       setAgents(prev => prev.map(a => {
         const r = Math.random();
-        if (r < 0.15) return { ...a, status: 'working', taskCount: Math.min(a.taskCount + 1, 8) };
-        if (r < 0.25) return { ...a, status: 'thinking' };
-        if (r < 0.35) return { ...a, status: 'active' };
+        if (r < 0.12) return { ...a, status: 'working',  taskCount: Math.min(a.taskCount + 1, 8) };
+        if (r < 0.20) return { ...a, status: 'thinking' };
+        if (r < 0.28) return { ...a, status: 'active' };
+        if (r < 0.33) return { ...a, status: 'idle' };
         return a;
       }));
-    }, 4000);
+    }, 4500);
     return () => clearInterval(id);
   }, []);
 
   // Task ticker
   useEffect(() => {
     const id = setInterval(() => {
-      const msg = TASK_MSGS[Math.floor(Math.random() * TASK_MSGS.length)];
+      const msg   = TASK_MSGS[Math.floor(Math.random() * TASK_MSGS.length)];
       const agent = AGENTS[Math.floor(Math.random() * AGENTS.length)];
       const entry = `${agent.emoji} ${agent.name}: ${msg}`;
       tickerRef.current = [entry, ...tickerRef.current.slice(0, 4)];
@@ -338,75 +410,43 @@ export function VirtualOffice() {
   }, []);
 
   const selectedAgentData = selectedAgent ? agents.find(a => a.slug === selectedAgent) : null;
-
-  const agentsByDept = (deptId: string) => agents.filter(a => a.dept === deptId);
+  const agentsByDept      = (deptId: string) => agents.filter(a => a.dept === deptId);
 
   return (
     <div className="relative flex flex-col h-full bg-[#09090B] select-none">
 
       {/* Office floor */}
       <div className="flex-1 p-4 overflow-auto">
-        {/* Floor plan title */}
         <div className="flex items-center gap-2 mb-4 px-1">
-          <div className="text-xs text-zinc-600 uppercase tracking-widest">Этаж 1 — AI Office HQ</div>
-          <div className="flex-1 h-px bg-zinc-800/60" />
+          <div className="text-xs text-zinc-700 uppercase tracking-widest">Этаж 1 — AI Office HQ</div>
+          <div className="flex-1 h-px bg-zinc-800/50" />
           <div className="text-xs text-zinc-700">Алматы · Башня Нур-Алем</div>
         </div>
 
-        {/* Grid layout */}
-        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'auto auto auto auto' }}>
-
-          {/* Row 0: Chief of Staff (spanning full width) */}
+        <div className="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+          {/* Row 0: Chief of Staff — full width */}
           <div className="col-span-3">
-            <Room
-              room={ROOMS[0]}
-              agents={agentsByDept('exec')}
-              selectedAgent={selectedAgent}
-              onAgentClick={setSelectedAgent}
-            />
+            <Room room={ROOMS[0]} agents={agentsByDept('exec')} selectedAgent={selectedAgent} onAgentClick={setSelectedAgent} />
           </div>
 
           {/* Row 1: CTO, COO, CMO */}
           {ROOMS.slice(1, 4).map(room => (
-            <Room
-              key={room.id}
-              room={room}
-              agents={agentsByDept(room.id)}
-              selectedAgent={selectedAgent}
-              onAgentClick={setSelectedAgent}
-            />
+            <Room key={room.id} room={room} agents={agentsByDept(room.id)} selectedAgent={selectedAgent} onAgentClick={setSelectedAgent} />
           ))}
 
           {/* Row 2: CCO, CAO, CMI */}
           {ROOMS.slice(4, 7).map(room => (
-            <Room
-              key={room.id}
-              room={room}
-              agents={agentsByDept(room.id)}
-              selectedAgent={selectedAgent}
-              onAgentClick={setSelectedAgent}
-            />
+            <Room key={room.id} room={room} agents={agentsByDept(room.id)} selectedAgent={selectedAgent} onAgentClick={setSelectedAgent} />
           ))}
 
           {/* Row 3: CPO, CQA, R&D */}
           {ROOMS.slice(7, 10).map(room => (
-            <Room
-              key={room.id}
-              room={room}
-              agents={agentsByDept(room.id)}
-              selectedAgent={selectedAgent}
-              onAgentClick={setSelectedAgent}
-            />
+            <Room key={room.id} room={room} agents={agentsByDept(room.id)} selectedAgent={selectedAgent} onAgentClick={setSelectedAgent} />
           ))}
 
           {/* Row 4: Mobileography Studio (center) */}
           <div className="col-start-2">
-            <Room
-              room={ROOMS[10]}
-              agents={agentsByDept('mob')}
-              selectedAgent={selectedAgent}
-              onAgentClick={setSelectedAgent}
-            />
+            <Room room={ROOMS[10]} agents={agentsByDept('mob')} selectedAgent={selectedAgent} onAgentClick={setSelectedAgent} />
           </div>
         </div>
       </div>
@@ -427,9 +467,9 @@ export function VirtualOffice() {
         </div>
         <div className="flex gap-3 shrink-0">
           {[
-            { label: 'Работают', value: agents.filter(a => a.status === 'working').length, color: '#5BC6F2' },
+            { label: 'Работают', value: agents.filter(a => a.status === 'working').length,  color: '#5BC6F2' },
             { label: 'Думают',   value: agents.filter(a => a.status === 'thinking').length, color: '#F4C55A' },
-            { label: 'Активны',  value: agents.filter(a => a.status === 'active').length,  color: '#3FD99A' },
+            { label: 'Активны',  value: agents.filter(a => a.status === 'active').length,   color: '#3FD99A' },
           ].map(({ label, value, color }) => (
             <div key={label} className="flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />
@@ -441,21 +481,60 @@ export function VirtualOffice() {
 
       {/* Agent detail panel */}
       {selectedAgentData && (
-        <AgentDetailPanel
-          agent={selectedAgentData}
-          onClose={() => setSelectedAgent(null)}
-        />
+        <AgentDetailPanel agent={selectedAgentData} onClose={() => setSelectedAgent(null)} />
       )}
 
-      {/* CSS animations */}
+      {/* ─── CSS Animations ─── */}
       <style>{`
-        @keyframes agentBob {
-          0%, 100% { transform: translate(-50%, -50%) translateY(0px); }
-          50%       { transform: translate(-50%, -50%) translateY(-4px); }
+        /* Agent head movements per status */
+        @keyframes headWork {
+          0%, 100% { transform: translateY(0px) rotate(0deg); }
+          25%       { transform: translateY(-2px) rotate(-2deg); }
+          75%       { transform: translateY(-1px) rotate(1deg); }
         }
-        @keyframes agentFloat {
-          0%, 100% { transform: translate(-50%, -50%) translateY(0px); }
-          50%       { transform: translate(-50%, -50%) translateY(-2px); }
+        @keyframes headThink {
+          0%, 100% { transform: translateY(0px) rotate(0deg); }
+          30%       { transform: translateY(-1px) rotate(-4deg); }
+          70%       { transform: translateY(-1px) rotate(4deg); }
+        }
+        @keyframes headActive {
+          0%, 100% { transform: translateY(0px); }
+          50%       { transform: translateY(-2px); }
+        }
+        @keyframes headIdle {
+          0%, 100% { transform: translateY(0px); }
+          50%       { transform: translateY(-1px); }
+        }
+
+        /* Keyboard pressing */
+        @keyframes keyboardType {
+          from { transform: scaleY(1);    opacity: 0.8; }
+          to   { transform: scaleY(0.88); opacity: 1;   }
+        }
+
+        /* Monitor screen ambient glow */
+        @keyframes screenGlow {
+          0%, 100% { opacity: 0.5; }
+          50%       { opacity: 1;   }
+        }
+
+        /* Code line pulse */
+        @keyframes codeLine {
+          0%, 100% { opacity: 1;   }
+          50%       { opacity: 0.4; }
+        }
+
+        /* Text cursor blink */
+        @keyframes cursorBlink {
+          0%, 100% { opacity: 1; }
+          50%       { opacity: 0; }
+        }
+
+        /* Scan bar running across bottom of screen */
+        @keyframes progressScan {
+          0%   { width: 0%;   margin-left: 0%;   }
+          40%  { width: 55%;  margin-left: 20%;  }
+          100% { width: 0%;   margin-left: 100%; }
         }
       `}</style>
     </div>
