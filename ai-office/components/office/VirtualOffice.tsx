@@ -1,542 +1,714 @@
 'use client';
+import { useEffect, useRef, useState } from 'react';
 
-import { useState, useEffect, useRef } from 'react';
-import { clsx } from 'clsx';
+// ═══════════════════════════════════════════════════════════════════════════════
+// PIXEL OFFICE — Canvas-based animated office with walking AI agents
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// Virtual canvas (displayed at SCALE×, so pixel art looks crisp)
+const VW    = 480;
+const VH    = 320;
+const SCALE = 2;
+
+// ─── Color palette ────────────────────────────────────────────────────────────
+const C = {
+  floorA:    '#C9985C', floorB:    '#BB8C50',
+  floorGray: '#9A9088', floorGrayB:'#8E847C',
+  wall:      '#3A2D1A', wallLight: '#5A4A30',
+  deskTop:   '#D4A865', deskBody:  '#9A6B30',
+  monFrame:  '#1A1830', monScreen: '#00FF99',
+  chairSeat: '#2C2020', chairBack: '#221818',
+  plantG:    '#2E8B22', plantG2:   '#3DAF2A', plantPot: '#7B4515',
+  bg:        '#1A1410',
+  carpet:    '#3D3060', carpetB:   '#352A58',
+  meetTable: '#4A3520', meetChair: '#2A1F15',
+  windowBg:  '#87CEEB', windowFr:  '#8B6540',
+  skinTones: ['#FFCC99','#F0A070','#C97040','#8D5524'],
+  hairCols:  ['#2C1810','#8B4513','#F4C430','#1C1C1C','#CC6666','#4488CC'],
+};
 
 // ─── Types ────────────────────────────────────────────────────────────────────
+type Dir4 = 'L' | 'R' | 'U' | 'D';
+type AState = 'sit' | 'stand' | 'walk' | 'meet' | 'talk';
 
-interface AgentState {
-  slug: string;
-  name: string;
-  role: string;
-  emoji: string;
-  color: string;
-  dept: string;
-  status: 'active' | 'working' | 'idle' | 'thinking';
-  currentTask: string;
-  taskCount: number;
+interface Agent {
+  id: string; name: string; role: string;
+  shirt: string; // primary color
+  hair: number; skin: number; // indices into palette
+  x: number; y: number;   // current pixel pos (virtual)
+  tx: number; ty: number; // target
+  homeX: number; homeY: number; // desk chair spot
+  dir: Dir4; walkF: number; idleTick: number;
+  dept: string; isDirector: boolean;
+  state: AState; taskText: string;
+  stateTimer: number; // countdown frames before next decision
 }
 
-// ─── Data ─────────────────────────────────────────────────────────────────────
-
-const AGENTS: AgentState[] = [
-  { slug: 'cos',  name: 'Chief of Staff', role: 'Координатор',      emoji: '🎯', color: '#C5F23A', dept: 'exec', status: 'working',  currentTask: 'Маршрутизация задачи CEO...', taskCount: 3 },
-  { slug: 'cto',  name: 'CTO',            role: 'Тех. директор',    emoji: '💻', color: '#5BC6F2', dept: 'cto',  status: 'working',  currentTask: 'Ревью архитектуры Resti...', taskCount: 5 },
-  { slug: 'coo',  name: 'COO',            role: 'Опер. директор',   emoji: '⚙️', color: '#3FD99A', dept: 'coo',  status: 'active',   currentTask: 'Контроль дедлайнов...',      taskCount: 1 },
-  { slug: 'cmo',  name: 'CMO',            role: 'Маркетинг',        emoji: '🎨', color: '#FF6B7F', dept: 'cmo',  status: 'working',  currentTask: 'Готовит КП для Estaty...',   taskCount: 4 },
-  { slug: 'cco',  name: 'CCO',            role: 'Продажи',          emoji: '💼', color: '#F4C55A', dept: 'cco',  status: 'active',   currentTask: 'Анализ pipeline...',         taskCount: 3 },
-  { slug: 'cao',  name: 'CAO',            role: 'Аналитика',        emoji: '📊', color: '#B49CFF', dept: 'cao',  status: 'thinking', currentTask: 'Анализ MRR за ноябрь...',    taskCount: 2 },
-  { slug: 'cmi',  name: 'CMI',            role: 'Разведка',         emoji: '🔍', color: '#C5F23A', dept: 'cmi',  status: 'working',  currentTask: 'Исследует конкурентов...',   taskCount: 2 },
-  { slug: 'cpo',  name: 'CPO',            role: 'Продукт',          emoji: '🚀', color: '#FF9E5E', dept: 'cpo',  status: 'active',   currentTask: 'Roadmap Q1 2027...',         taskCount: 1 },
-  { slug: 'cqa',  name: 'CQA',            role: 'Качество',         emoji: '✅', color: '#FF6B6B', dept: 'cqa',  status: 'active',   currentTask: 'Верификация отчётов...',     taskCount: 1 },
-  { slug: 'rnd',  name: 'R&D',            role: 'Исследования',     emoji: '🔬', color: '#9B59B6', dept: 'rnd',  status: 'thinking', currentTask: 'Тест Claude Opus 5.5...',    taskCount: 2 },
-  { slug: 'mob',  name: 'Mobileography', role: 'Head of Studio',   emoji: '🎬', color: '#FF6FD8', dept: 'mob',  status: 'idle',     currentTask: 'Ожидает данных...',          taskCount: 0 },
-];
-
-const ROOMS = [
-  { id: 'exec', label: 'Chief of Staff', color: '#C5F23A' },
-  { id: 'cto',  label: 'CTO',           color: '#5BC6F2' },
-  { id: 'coo',  label: 'COO',           color: '#3FD99A' },
-  { id: 'cmo',  label: 'CMO',           color: '#FF6B7F' },
-  { id: 'cco',  label: 'CCO',           color: '#F4C55A' },
-  { id: 'cao',  label: 'CAO',           color: '#B49CFF' },
-  { id: 'cmi',  label: 'CMI',           color: '#C5F23A' },
-  { id: 'cpo',  label: 'CPO',           color: '#FF9E5E' },
-  { id: 'cqa',  label: 'CQA',           color: '#FF6B6B' },
-  { id: 'rnd',  label: 'R&D',           color: '#9B59B6' },
-  { id: 'mob',  label: 'Mobileography', color: '#FF6FD8' },
-];
-
-const TASK_MSGS = [
-  'Анализ конкурентов готов',
-  'КП отправлено на ревью',
-  'Код прошёл ревью',
-  'Отчёт по MRR готов',
-  'Новая задача от CEO',
-  'Одобрение получено',
-  'Данные обновлены',
-];
-
-// ─── Workstation (Desk Scene) ─────────────────────────────────────────────────
-
-function Workstation({ agent, onClick, selected }: {
-  agent: AgentState;
-  onClick: () => void;
-  selected: boolean;
-}) {
-  const isWorking  = agent.status === 'working';
-  const isThinking = agent.status === 'thinking';
-
-  // Per-agent animation delay so they don't all move in sync
-  const delay = `${(agent.slug.charCodeAt(0) % 11) * 0.18}s`;
-
-  return (
-    <button
-      onClick={onClick}
-      className="group relative flex flex-col items-center cursor-pointer transition-transform duration-200 hover:scale-105 focus:outline-none"
-    >
-      {/* Hover tooltip — current task */}
-      <div
-        className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-medium opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20"
-        style={{ background: `${agent.color}20`, color: agent.color, border: `1px solid ${agent.color}40` }}
-      >
-        {agent.currentTask.length > 26 ? agent.currentTask.slice(0, 26) + '…' : agent.currentTask}
-      </div>
-
-      {/* ── Monitor ── */}
-      <div className="relative flex flex-col items-center" style={{ marginBottom: -1 }}>
-        {/* Screen */}
-        <div
-          className="relative overflow-hidden"
-          style={{
-            width: 60,
-            height: 40,
-            borderRadius: 3,
-            background: '#060609',
-            border: `1.5px solid ${(isWorking || isThinking) ? agent.color + '70' : '#252530'}`,
-            boxShadow: isWorking
-              ? `0 0 14px ${agent.color}45, inset 0 0 10px ${agent.color}18`
-              : isThinking
-              ? `0 0 8px ${agent.color}28`
-              : 'none',
-            transition: 'box-shadow 0.5s ease, border-color 0.5s ease',
-          }}
-        >
-          {/* Screen ambient glow */}
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background: isWorking
-                ? `radial-gradient(ellipse at 50% 60%, ${agent.color}14 0%, transparent 70%)`
-                : 'transparent',
-              animation: isWorking ? `screenGlow ${1.8}s ease-in-out infinite` : 'none',
-              animationDelay: delay,
-            }}
-          />
-
-          {/* Code / data lines */}
-          <div className="relative p-[5px] space-y-[3px]">
-            {[0.85, 0.65, 0.45, 0.28].map((w, i) => (
-              <div
-                key={i}
-                className="rounded-full"
-                style={{
-                  height: 2.5,
-                  width: `${w * 100}%`,
-                  background: isWorking
-                    ? `${agent.color}${['DD', 'AA', '77', '44'][i]}`
-                    : isThinking
-                    ? `${agent.color}${['55', '33', '22', '11'][i]}`
-                    : '#202028',
-                  animation: isWorking ? `codeLine ${1.2 + i * 0.3}s ease-in-out infinite` : 'none',
-                  animationDelay: `${i * 0.15 + parseFloat(delay)}s`,
-                  transition: 'background 0.5s ease',
-                }}
-              />
-            ))}
-            {/* Blinking cursor */}
-            <div
-              style={{
-                width: 5,
-                height: 4,
-                borderRadius: 1,
-                background: agent.color,
-                opacity: (isWorking || isThinking) ? 1 : 0,
-                animation: (isWorking || isThinking) ? 'cursorBlink 1.1s step-end infinite' : 'none',
-                animationDelay: delay,
-                marginTop: 1,
-                transition: 'opacity 0.3s',
-              }}
-            />
-          </div>
-
-          {/* Progress bar across bottom of screen (working only) */}
-          {isWorking && (
-            <div className="absolute bottom-0 left-0 right-0" style={{ height: 2, background: `${agent.color}20` }}>
-              <div
-                style={{
-                  height: '100%',
-                  background: agent.color,
-                  animation: 'progressScan 2.4s linear infinite',
-                  animationDelay: delay,
-                }}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Monitor stand — neck */}
-        <div
-          style={{
-            width: 8,
-            height: 5,
-            background: `${agent.color}20`,
-            borderRadius: '0 0 2px 2px',
-          }}
-        />
-      </div>
-
-      {/* ── Agent Head (above desk) ── */}
-      <div
-        className="relative flex items-center justify-center rounded-full text-sm"
-        style={{
-          width: 26,
-          height: 26,
-          background: selected ? `${agent.color}30` : `${agent.color}18`,
-          border: `1.5px solid ${selected ? agent.color : agent.color + '40'}`,
-          zIndex: 2,
-          marginBottom: -4,
-          boxShadow: selected ? `0 0 10px ${agent.color}60` : 'none',
-          animation: isWorking
-            ? `headWork 1.7s ease-in-out infinite`
-            : isThinking
-            ? `headThink 2.9s ease-in-out infinite`
-            : agent.status === 'active'
-            ? `headActive 3.5s ease-in-out infinite`
-            : `headIdle 5s ease-in-out infinite`,
-          animationDelay: delay,
-        }}
-      >
-        {agent.emoji}
-        {/* Pulse ring when actively working */}
-        {isWorking && (
-          <span
-            className="absolute inset-0 rounded-full animate-ping opacity-20"
-            style={{ background: agent.color }}
-          />
-        )}
-      </div>
-
-      {/* ── Desk Surface ── */}
-      <div
-        className="relative flex items-center justify-center"
-        style={{
-          width: 72,
-          height: 12,
-          background: `linear-gradient(180deg, ${agent.color}22 0%, ${agent.color}0A 100%)`,
-          border: `1px solid ${agent.color}30`,
-          borderRadius: 3,
-          zIndex: 1,
-        }}
-      >
-        {/* Keyboard */}
-        <div
-          style={{
-            width: 38,
-            height: 6,
-            background: isWorking ? `${agent.color}35` : '#181820',
-            border: `1px solid ${isWorking ? agent.color + '55' : '#252530'}`,
-            borderRadius: 1.5,
-            transition: 'background 0.4s, border-color 0.4s',
-            animation: isWorking ? `keyboardType 0.35s ease-in-out infinite alternate` : 'none',
-            animationDelay: delay,
-          }}
-        />
-        {/* Coffee cup */}
-        <div
-          style={{
-            width: 7,
-            height: 8,
-            marginLeft: 4,
-            background: '#181820',
-            border: `1px solid #252530`,
-            borderRadius: '1px 1px 2px 2px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 5,
-          }}
-        >
-          ☕
-        </div>
-      </div>
-
-      {/* ── Name ── */}
-      <div
-        className="mt-1.5 text-[9px] font-semibold tracking-wide"
-        style={{ color: `${agent.color}90` }}
-      >
-        {agent.name}
-      </div>
-
-      {/* Task count badge */}
-      {agent.taskCount > 0 && (
-        <div
-          className="absolute -top-1 -right-1 flex items-center justify-center rounded-full text-[8px] font-bold leading-none"
-          style={{ width: 14, height: 14, background: agent.color, color: '#000' }}
-        >
-          {agent.taskCount}
-        </div>
-      )}
-    </button>
-  );
+// ─── Room layout ──────────────────────────────────────────────────────────────
+interface Room {
+  id: string; label: string; accentColor: string;
+  x: number; y: number; w: number; h: number;
+  floorStyle: 'wood' | 'tile' | 'carpet';
+  deskPositions: Array<{ x: number; y: number; facesDir: Dir4 }>;
 }
 
-// ─── Room ─────────────────────────────────────────────────────────────────────
+const ROOMS: Room[] = [
+  // Row 0: exec (full width)
+  { id:'exec', label:'Chief of Staff', accentColor:'#C5F23A',
+    x:2, y:2, w:476, h:74, floorStyle:'carpet',
+    deskPositions:[
+      { x:100, y:38, facesDir:'D' },
+      { x:230, y:38, facesDir:'D' },
+      { x:360, y:38, facesDir:'D' },
+    ] },
+  // Row 1
+  { id:'cto',  label:'CTO',  accentColor:'#5BC6F2',
+    x:2, y:80,  w:155, h:76, floorStyle:'tile',
+    deskPositions:[{ x:60, y:118, facesDir:'D' },{ x:110, y:118, facesDir:'D' }] },
+  { id:'coo',  label:'COO',  accentColor:'#3FD99A',
+    x:161, y:80, w:158, h:76, floorStyle:'wood',
+    deskPositions:[{ x:220, y:118, facesDir:'D' },{ x:270, y:118, facesDir:'D' }] },
+  { id:'cmo',  label:'CMO',  accentColor:'#FF6B7F',
+    x:323, y:80, w:155, h:76, floorStyle:'tile',
+    deskPositions:[{ x:380, y:118, facesDir:'D' },{ x:430, y:118, facesDir:'D' }] },
+  // Row 2
+  { id:'cco',  label:'CCO',  accentColor:'#F4C55A',
+    x:2, y:160,  w:155, h:76, floorStyle:'wood',
+    deskPositions:[{ x:60, y:198, facesDir:'D' },{ x:110, y:198, facesDir:'D' }] },
+  { id:'cao',  label:'CAO',  accentColor:'#B49CFF',
+    x:161, y:160, w:158, h:76, floorStyle:'carpet',
+    deskPositions:[{ x:220, y:198, facesDir:'D' },{ x:270, y:198, facesDir:'D' }] },
+  { id:'cmi',  label:'CMI',  accentColor:'#C5F23A',
+    x:323, y:160, w:155, h:76, floorStyle:'tile',
+    deskPositions:[{ x:380, y:198, facesDir:'D' },{ x:430, y:198, facesDir:'D' }] },
+  // Row 3
+  { id:'cpo',  label:'CPO',  accentColor:'#FF9E5E',
+    x:2, y:240,  w:155, h:76, floorStyle:'wood',
+    deskPositions:[{ x:60, y:276, facesDir:'D' },{ x:110, y:276, facesDir:'D' }] },
+  { id:'cqa',  label:'CQA',  accentColor:'#FF6B6B',
+    x:161, y:240, w:158, h:76, floorStyle:'tile',
+    deskPositions:[{ x:220, y:276, facesDir:'D' },{ x:270, y:276, facesDir:'D' }] },
+  { id:'rnd',  label:'R&D',  accentColor:'#9B59B6',
+    x:323, y:240, w:155, h:76, floorStyle:'wood',
+    deskPositions:[{ x:380, y:276, facesDir:'D' },{ x:430, y:276, facesDir:'D' }] },
+];
 
-function Room({ room, agents, selectedAgent, onAgentClick }: {
-  room: typeof ROOMS[number];
-  agents: AgentState[];
-  selectedAgent: string | null;
-  onAgentClick: (slug: string) => void;
-}) {
-  const hasWorking = agents.some(a => a.status === 'working' || a.status === 'thinking');
+// Meeting room in center corridor
+const MEETING_X = 192, MEETING_Y = 76, MEETING_W = 96, MEETING_H = 76;
 
-  return (
-    <div
-      className="relative rounded-xl border overflow-hidden transition-all duration-500"
-      style={{
-        borderColor: hasWorking ? `${room.color}45` : '#1C1C24',
-        background: hasWorking ? `${room.color}05` : '#0B0B0F',
-        boxShadow: hasWorking ? `inset 0 0 50px ${room.color}07` : 'none',
-      }}
-    >
-      {/* Subtle floor grid */}
-      <div
-        className="absolute inset-0 opacity-[0.025] pointer-events-none"
-        style={{
-          backgroundImage: `linear-gradient(${room.color} 1px, transparent 1px), linear-gradient(90deg, ${room.color} 1px, transparent 1px)`,
-          backgroundSize: '18px 18px',
-        }}
-      />
+// ─── Agent roster (directors + workers per dept) ───────────────────────────────
+function buildAgents(): Agent[] {
+  const specs: Array<{id:string;name:string;role:string;shirt:string;hair:number;skin:number;dept:string;isDir:boolean;deskIdx:number;taskText:string}> = [
+    // exec dept
+    { id:'cos',  name:'Alex',  role:'Chief of Staff', shirt:'#C5F23A', hair:3, skin:0, dept:'exec', isDir:true,  deskIdx:0, taskText:'Маршрутизация задач...' },
+    { id:'cos2', name:'Sam',   role:'EA',              shirt:'#A8CC28', hair:4, skin:1, dept:'exec', isDir:false, deskIdx:1, taskText:'Планирование встреч...' },
+    { id:'cos3', name:'Jordan',role:'Coordinator',     shirt:'#90B020', hair:0, skin:2, dept:'exec', isDir:false, deskIdx:2, taskText:'Контроль дедлайнов...' },
+    // cto dept
+    { id:'cto',  name:'Max',   role:'CTO',             shirt:'#5BC6F2', hair:3, skin:0, dept:'cto',  isDir:true,  deskIdx:0, taskText:'Ревью архитектуры...' },
+    { id:'cto2', name:'Dev',   role:'Senior Dev',      shirt:'#3AA0CC', hair:5, skin:1, dept:'cto',  isDir:false, deskIdx:1, taskText:'Пишет бэкенд...' },
+    // coo
+    { id:'coo',  name:'Riley', role:'COO',             shirt:'#3FD99A', hair:0, skin:2, dept:'coo',  isDir:true,  deskIdx:0, taskText:'Контроль дедлайнов...' },
+    { id:'coo2', name:'Pat',   role:'Ops Manager',     shirt:'#28AA78', hair:1, skin:0, dept:'coo',  isDir:false, deskIdx:1, taskText:'Оптимизация процессов...' },
+    // cmo
+    { id:'cmo',  name:'Luna',  role:'CMO',             shirt:'#FF6B7F', hair:4, skin:1, dept:'cmo',  isDir:true,  deskIdx:0, taskText:'Готовит кампанию...' },
+    { id:'cmo2', name:'Aria',  role:'Designer',        shirt:'#CC3355', hair:2, skin:3, dept:'cmo',  isDir:false, deskIdx:1, taskText:'Верстает макет...' },
+    // cco
+    { id:'cco',  name:'Jake',  role:'CCO',             shirt:'#F4C55A', hair:3, skin:2, dept:'cco',  isDir:true,  deskIdx:0, taskText:'Анализ pipeline...' },
+    { id:'cco2', name:'Mia',   role:'Sales Rep',       shirt:'#CC9C30', hair:0, skin:1, dept:'cco',  isDir:false, deskIdx:1, taskText:'Звонок клиенту...' },
+    // cao
+    { id:'cao',  name:'Quinn', role:'CAO',             shirt:'#B49CFF', hair:5, skin:0, dept:'cao',  isDir:true,  deskIdx:0, taskText:'Анализ MRR...' },
+    { id:'cao2', name:'Ash',   role:'Analyst',         shirt:'#8870DD', hair:3, skin:3, dept:'cao',  isDir:false, deskIdx:1, taskText:'Строит дашборд...' },
+    // cmi
+    { id:'cmi',  name:'Scout', role:'CMI',             shirt:'#C5F23A', hair:2, skin:1, dept:'cmi',  isDir:true,  deskIdx:0, taskText:'Разведка рынка...' },
+    { id:'cmi2', name:'Recon', role:'Intelligence',    shirt:'#99CC20', hair:4, skin:0, dept:'cmi',  isDir:false, deskIdx:1, taskText:'Мониторинг конкурентов...' },
+    // cpo
+    { id:'cpo',  name:'Nova',  role:'CPO',             shirt:'#FF9E5E', hair:1, skin:2, dept:'cpo',  isDir:true,  deskIdx:0, taskText:'Roadmap Q1 2027...' },
+    { id:'cpo2', name:'Pixel', role:'PM',              shirt:'#DD7730', hair:0, skin:0, dept:'cpo',  isDir:false, deskIdx:1, taskText:'User stories...' },
+    // cqa
+    { id:'cqa',  name:'Rex',   role:'CQA',             shirt:'#FF6B6B', hair:3, skin:1, dept:'cqa',  isDir:true,  deskIdx:0, taskText:'Верификация...' },
+    { id:'cqa2', name:'Test',  role:'QA Engineer',     shirt:'#CC3333', hair:5, skin:3, dept:'cqa',  isDir:false, deskIdx:1, taskText:'Прогон тестов...' },
+    // rnd
+    { id:'rnd',  name:'Sage',  role:'R&D Lead',        shirt:'#9B59B6', hair:4, skin:0, dept:'rnd',  isDir:true,  deskIdx:0, taskText:'Тест Claude Opus...' },
+    { id:'rnd2', name:'Lab',   role:'Researcher',      shirt:'#7A3D99', hair:0, skin:2, dept:'rnd',  isDir:false, deskIdx:1, taskText:'Эксперимент №42...' },
+  ];
 
-      {/* Room label */}
-      <div className="absolute top-2 left-3 flex items-center gap-1.5 z-10">
-        <span className="text-[9px] font-semibold uppercase tracking-widest" style={{ color: `${room.color}70` }}>
-          {room.label}
-        </span>
-        {hasWorking && (
-          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: room.color }} />
-        )}
-      </div>
-
-      {/* Workstations centered in room */}
-      <div className="flex items-end justify-center gap-6 pb-3 pt-10 px-3">
-        {agents.map(agent => (
-          <Workstation
-            key={agent.slug}
-            agent={agent}
-            selected={selectedAgent === agent.slug}
-            onClick={() => onAgentClick(agent.slug)}
-          />
-        ))}
-      </div>
-    </div>
-  );
+  return specs.map(s => {
+    const room = ROOMS.find(r => r.id === s.dept)!;
+    const dp = room.deskPositions[s.deskIdx] ?? room.deskPositions[0];
+    const hx = dp.x - 4; // character center at desk
+    const hy = dp.y + 12; // character sits in front of desk
+    return {
+      id: s.id, name: s.name, role: s.role,
+      shirt: s.shirt, hair: s.hair, skin: s.skin,
+      x: hx, y: hy, tx: hx, ty: hy,
+      homeX: hx, homeY: hy,
+      dir: 'D', walkF: 0, idleTick: Math.floor(Math.random() * 120),
+      dept: s.dept, isDirector: s.isDir,
+      state: 'sit', taskText: s.taskText,
+      stateTimer: 100 + Math.floor(Math.random() * 300),
+    };
+  });
 }
 
-// ─── Detail Panel ─────────────────────────────────────────────────────────────
+// ─── Drawing helpers ──────────────────────────────────────────────────────────
 
-function AgentDetailPanel({ agent, onClose }: { agent: AgentState; onClose: () => void }) {
-  const statusColors = { active: 'text-emerald-400', working: 'text-blue-400', thinking: 'text-yellow-400', idle: 'text-zinc-500' };
-  const statusLabels = { active: 'Активен', working: 'Работает', thinking: 'Думает', idle: 'Ожидает' };
+function drawFloor(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, style: Room['floorStyle']) {
+  if (style === 'wood') {
+    for (let row = 0; row < h; row++) {
+      ctx.fillStyle = row % 4 < 2 ? C.floorA : C.floorB;
+      ctx.fillRect(x, y + row, w, 1);
+    }
+  } else if (style === 'tile') {
+    for (let ty = y; ty < y + h; ty += 10) {
+      for (let tx = x; tx < x + w; tx += 10) {
+        const checker = (Math.floor((tx - x) / 10) + Math.floor((ty - y) / 10)) % 2;
+        ctx.fillStyle = checker ? C.floorGray : C.floorGrayB;
+        ctx.fillRect(tx, ty, 10, 10);
+      }
+    }
+  } else { // carpet
+    for (let ty = y; ty < y + h; ty += 6) {
+      for (let tx = x; tx < x + w; tx += 6) {
+        const checker = (Math.floor((tx - x) / 6) + Math.floor((ty - y) / 6)) % 2;
+        ctx.fillStyle = checker ? C.carpet : C.carpetB;
+        ctx.fillRect(tx, ty, 6, 6);
+      }
+    }
+  }
+}
 
-  return (
-    <div className="absolute bottom-14 right-4 w-72 rounded-xl border border-zinc-800 bg-zinc-950/95 backdrop-blur-sm p-4 z-30 shadow-2xl">
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl text-xl" style={{ background: `${agent.color}20` }}>
-            {agent.emoji}
-          </div>
-          <div>
-            <div className="text-sm font-semibold text-zinc-100">{agent.name}</div>
-            <div className="text-xs text-zinc-500">{agent.role}</div>
-          </div>
-        </div>
-        <button onClick={onClose} className="text-zinc-600 hover:text-zinc-400 text-xs">✕</button>
-      </div>
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-zinc-600">Статус</span>
-          <span className={clsx('text-xs font-medium', statusColors[agent.status])}>{statusLabels[agent.status]}</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-zinc-600">Задач</span>
-          <span className="text-xs text-zinc-300">{agent.taskCount}</span>
-        </div>
-        <div>
-          <div className="text-xs text-zinc-600 mb-1">Текущая задача</div>
-          <div className="rounded-lg px-2.5 py-2 text-xs leading-relaxed" style={{ background: `${agent.color}12`, color: `${agent.color}CC` }}>
-            {agent.currentTask}
-          </div>
-        </div>
-        <div className="pt-1">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs text-zinc-600">Нагрузка</span>
-            <span className="text-xs text-zinc-500">{Math.min(agent.taskCount * 20, 100)}%</span>
-          </div>
-          <div className="h-1 rounded-full bg-zinc-800">
-            <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(agent.taskCount * 20, 100)}%`, background: agent.color }} />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+function drawWallBorder(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, accent: string) {
+  // Outer wall
+  ctx.fillStyle = C.wall;
+  ctx.fillRect(x, y, w, 2);     // top
+  ctx.fillRect(x, y, 2, h);     // left
+  ctx.fillRect(x, y + h - 2, w, 2); // bottom
+  ctx.fillRect(x + w - 2, y, 2, h); // right
+  // Accent strip on top
+  ctx.fillStyle = accent + '80'; // semi-transparent
+  ctx.fillRect(x + 2, y, w - 4, 2);
+}
+
+function drawDesk(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  // Desk body
+  ctx.fillStyle = C.deskBody;
+  ctx.fillRect(x - 12, y, 24, 10);
+  // Desk top surface
+  ctx.fillStyle = C.deskTop;
+  ctx.fillRect(x - 12, y, 24, 4);
+  // Monitor
+  ctx.fillStyle = C.monFrame;
+  ctx.fillRect(x - 4, y - 8, 10, 8);
+  // Screen
+  ctx.fillStyle = C.monScreen;
+  ctx.fillRect(x - 3, y - 7, 8, 5);
+  // Screen shimmer
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.fillRect(x - 3, y - 7, 3, 2);
+  // Monitor stand
+  ctx.fillStyle = C.monFrame;
+  ctx.fillRect(x, y - 2, 2, 2);
+  // Keyboard
+  ctx.fillStyle = '#2A2A3A';
+  ctx.fillRect(x - 8, y + 2, 14, 2);
+  // Chair
+  ctx.fillStyle = C.chairBack;
+  ctx.fillRect(x - 8, y + 11, 14, 2);
+  ctx.fillStyle = C.chairSeat;
+  ctx.fillRect(x - 7, y + 13, 12, 5);
+}
+
+function drawPlant(ctx: CanvasRenderingContext2D, px: number, py: number) {
+  ctx.fillStyle = C.plantPot;
+  ctx.fillRect(px, py + 8, 8, 6);
+  ctx.fillRect(px + 1, py + 7, 6, 2);
+  ctx.fillStyle = C.plantG;
+  ctx.fillRect(px + 2, py, 4, 8);
+  ctx.fillRect(px, py + 2, 8, 4);
+  ctx.fillStyle = C.plantG2;
+  ctx.fillRect(px + 3, py + 1, 2, 2);
+}
+
+function drawMeetingRoom(ctx: CanvasRenderingContext2D) {
+  // Floor
+  drawFloor(ctx, MEETING_X, MEETING_Y, MEETING_W, MEETING_H, 'carpet');
+  // Walls
+  ctx.fillStyle = C.wall;
+  ctx.fillRect(MEETING_X, MEETING_Y, MEETING_W, 2);
+  ctx.fillRect(MEETING_X, MEETING_Y + MEETING_H - 2, MEETING_W, 2);
+  // Round table
+  const mx = MEETING_X + MEETING_W / 2;
+  const my = MEETING_Y + MEETING_H / 2;
+  ctx.fillStyle = C.meetTable;
+  ctx.beginPath();
+  ctx.ellipse(mx, my, 20, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#5A4530';
+  ctx.beginPath();
+  ctx.ellipse(mx, my - 2, 20, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#6A5540';
+  ctx.beginPath();
+  ctx.ellipse(mx, my - 2, 18, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Chairs around table
+  const chairPositions = [
+    [mx - 24, my - 2], [mx + 22, my - 2],
+    [mx - 10, my - 16], [mx + 8, my - 16],
+    [mx - 10, my + 14], [mx + 8, my + 14],
+  ];
+  chairPositions.forEach(([cx, cy]) => {
+    ctx.fillStyle = C.meetChair;
+    ctx.fillRect(cx - 4, cy - 3, 8, 6);
+  });
+  // Label
+  ctx.fillStyle = '#FFFFFF50';
+  ctx.font = '5px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('MEETING', mx, MEETING_Y + 8);
+}
+
+// ─── Character sprite ─────────────────────────────────────────────────────────
+// 10x16 pixel character
+function drawChar(
+  ctx: CanvasRenderingContext2D,
+  cx: number, cy: number,
+  shirt: string, hairIdx: number, skinIdx: number,
+  walkPhase: number, state: AState, dir: Dir4,
+  isDirector: boolean,
+  nameLabel?: string,
+) {
+  const skin = C.skinTones[skinIdx % C.skinTones.length];
+  const hair = C.hairCols[hairIdx % C.hairCols.length];
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.fillRect(cx - 1, cy + 15, 10, 2);
+
+  if (state === 'sit') {
+    // Sitting: compact, no legs
+    // Head
+    ctx.fillStyle = hair;
+    ctx.fillRect(cx + 2, cy - 1, 6, 2);
+    ctx.fillStyle = skin;
+    ctx.fillRect(cx + 2, cy + 1, 6, 5);
+    // Body
+    ctx.fillStyle = shirt;
+    ctx.fillRect(cx + 1, cy + 6, 8, 5);
+    // Arms on desk (typing)
+    ctx.fillStyle = skin;
+    ctx.fillRect(cx - 1, cy + 7, 2, 4);
+    ctx.fillRect(cx + 9, cy + 7, 2, 4);
+  } else {
+    // Standing / walking
+    // Hair
+    ctx.fillStyle = hair;
+    ctx.fillRect(cx + 2, cy, 6, 3);
+    // Head
+    ctx.fillStyle = skin;
+    ctx.fillRect(cx + 2, cy + 2, 6, 5);
+    // Face dot eyes
+    ctx.fillStyle = '#553322';
+    if (dir !== 'U') {
+      ctx.fillRect(cx + 3, cy + 4, 1, 1);
+      ctx.fillRect(cx + 6, cy + 4, 1, 1);
+    }
+    // Body
+    ctx.fillStyle = shirt;
+    ctx.fillRect(cx + 1, cy + 7, 8, 6);
+    // Arms
+    if (state === 'talk') {
+      // Arm raised
+      ctx.fillStyle = skin;
+      ctx.fillRect(cx - 1, cy + 7, 2, 2);
+      ctx.fillRect(cx + 9, cy + 8, 2, 4);
+    } else {
+      ctx.fillStyle = skin;
+      ctx.fillRect(cx - 1, cy + 8, 2, 4);
+      ctx.fillRect(cx + 9, cy + 8, 2, 4);
+    }
+    // Legs (walking animation)
+    ctx.fillStyle = '#2A2838';
+    if (state === 'walk') {
+      if (walkPhase === 0) {
+        // left leg forward
+        ctx.fillRect(cx + 2, cy + 13, 3, 3);
+        ctx.fillRect(cx + 5, cy + 14, 3, 2);
+      } else {
+        ctx.fillRect(cx + 2, cy + 14, 3, 2);
+        ctx.fillRect(cx + 5, cy + 13, 3, 3);
+      }
+    } else {
+      ctx.fillRect(cx + 2, cy + 13, 3, 2);
+      ctx.fillRect(cx + 5, cy + 13, 3, 2);
+    }
+    // Shoes
+    ctx.fillStyle = '#1A1818';
+    if (state === 'walk') {
+      ctx.fillRect(cx + 1, cy + 15, 4, 1);
+      ctx.fillRect(cx + 5, cy + 15, 4, 1);
+    }
+  }
+
+  // Director badge (yellow dot)
+  if (isDirector) {
+    ctx.fillStyle = '#FFD700';
+    ctx.fillRect(cx + 7, cy - 1, 3, 3);
+  }
+
+  // Name tag above head
+  if (nameLabel) {
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    const tw = nameLabel.length * 4 + 4;
+    ctx.fillRect(cx + 5 - tw / 2, cy - 9, tw, 7);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(nameLabel, cx + 5, cy - 4);
+  }
+}
+
+// ─── Room label ───────────────────────────────────────────────────────────────
+function drawRoomLabel(ctx: CanvasRenderingContext2D, room: Room) {
+  ctx.fillStyle = room.accentColor + 'CC';
+  ctx.fillRect(room.x + 2, room.y + 2, room.label.length * 5 + 6, 9);
+  ctx.fillStyle = '#000000CC';
+  ctx.font = 'bold 6px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(room.label, room.x + 5, room.y + 9);
+}
+
+// ─── Build background canvas ──────────────────────────────────────────────────
+function buildBackground(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d')!;
+  canvas.width  = VW;
+  canvas.height = VH;
+
+  // Dark background (corridors)
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, VW, VH);
+
+  // Corridor floors (between rooms)
+  for (let cy = 76; cy < 320; cy++) {
+    ctx.fillStyle = cy % 3 < 2 ? '#282018' : '#201A12';
+    ctx.fillRect(0, cy, VW, 1);
+  }
+
+  // Draw all rooms
+  ROOMS.forEach(room => {
+    drawFloor(ctx, room.x + 2, room.y + 2, room.w - 4, room.h - 4, room.floorStyle);
+    drawWallBorder(ctx, room.x, room.y, room.w, room.h, room.accentColor);
+    // Windows on top wall
+    if (room.y === 2) {
+      // exec room: windows
+      for (let wx = 60; wx < room.w - 60; wx += 50) {
+        ctx.fillStyle = C.windowBg;
+        ctx.fillRect(room.x + wx, room.y + 2, 20, 10);
+        ctx.fillStyle = C.windowFr;
+        ctx.fillRect(room.x + wx + 10, room.y + 2, 1, 10);
+        ctx.fillRect(room.x + wx, room.y + 7, 20, 1);
+      }
+    }
+    // Desk(s)
+    room.deskPositions.forEach(dp => {
+      drawDesk(ctx, dp.x, dp.y);
+    });
+    // Plants in corners
+    drawPlant(ctx, room.x + 4, room.y + room.h - 18);
+    if (room.w > 100) drawPlant(ctx, room.x + room.w - 14, room.y + room.h - 18);
+    // Room label
+    drawRoomLabel(ctx, room);
+  });
+
+  // Meeting room (in corridor between rows)
+  drawMeetingRoom(ctx);
+}
+
+// ─── Movement helpers ─────────────────────────────────────────────────────────
+function distSq(ax: number, ay: number, bx: number, by: number) {
+  return (ax - bx) ** 2 + (ay - by) ** 2;
+}
+
+function roomForDept(dept: string): Room | undefined {
+  return ROOMS.find(r => r.id === dept);
+}
+
+function pickWanderTarget(agent: Agent): [number, number, AState] {
+  const room = roomForDept(agent.dept);
+  if (!room) return [agent.homeX, agent.homeY, 'sit'];
+
+  const r = Math.random();
+  if (r < 0.6) {
+    // Go back to desk
+    return [agent.homeX, agent.homeY, 'sit'];
+  } else if (r < 0.75) {
+    // Wander within room
+    const wx = room.x + 10 + Math.random() * (room.w - 20);
+    const wy = room.y + 20 + Math.random() * (room.h - 30);
+    return [wx, wy, 'stand'];
+  } else if (r < 0.85 && agent.isDirector) {
+    // Director goes to meeting room
+    const mx = MEETING_X + 10 + Math.random() * (MEETING_W - 20);
+    const my = MEETING_Y + 20 + Math.random() * (MEETING_H - 20);
+    return [mx, my, 'meet'];
+  } else {
+    return [agent.homeX, agent.homeY, 'sit'];
+  }
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-
 export function VirtualOffice() {
-  const [agents, setAgents]           = useState<AgentState[]>(AGENTS);
-  const [selectedAgent, setSelectedAgent] = useState<string | null>(null);
-  const [ticker, setTicker]           = useState<string[]>([]);
-  const tickerRef                     = useRef<string[]>([]);
+  const displayRef  = useRef<HTMLCanvasElement>(null);
+  const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const agentsRef   = useRef<Agent[]>(buildAgents());
+  const rafRef      = useRef<number>(0);
+  const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
+  const [ticker, setTicker] = useState<string[]>([]);
+  const tickerRef = useRef<string[]>([]);
 
-  // Simulate status changes
+  // Build background offscreen canvas once
   useEffect(() => {
-    const id = setInterval(() => {
-      setAgents(prev => prev.map(a => {
-        const r = Math.random();
-        if (r < 0.12) return { ...a, status: 'working',  taskCount: Math.min(a.taskCount + 1, 8) };
-        if (r < 0.20) return { ...a, status: 'thinking' };
-        if (r < 0.28) return { ...a, status: 'active' };
-        if (r < 0.33) return { ...a, status: 'idle' };
-        return a;
-      }));
-    }, 4500);
-    return () => clearInterval(id);
+    const bg = document.createElement('canvas');
+    buildBackground(bg);
+    bgCanvasRef.current = bg;
   }, []);
 
-  // Task ticker
+  // Click handler — map click coords to virtual coords
+  function handleClick(e: React.MouseEvent<HTMLCanvasElement>) {
+    const canvas = displayRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const vx = (e.clientX - rect.left) / SCALE;
+    const vy = (e.clientY - rect.top) / SCALE;
+    const hit = agentsRef.current.find(a => {
+      const dx = vx - (a.x + 5), dy = vy - (a.y + 7);
+      return dx * dx + dy * dy < 100; // 10px radius
+    });
+    setSelectedAgent(hit ? { ...hit } : null);
+  }
+
+  // Ticker
   useEffect(() => {
+    const tasks = [
+      'Анализ данных завершён', 'КП отправлено на ревью', 'Встреча запланирована',
+      'Код прошёл тесты', 'Новая задача назначена', 'Отчёт MRR обновлён',
+      'Клиент подтверждён', 'Pipeline обновлён',
+    ];
     const id = setInterval(() => {
-      const msg   = TASK_MSGS[Math.floor(Math.random() * TASK_MSGS.length)];
-      const agent = AGENTS[Math.floor(Math.random() * AGENTS.length)];
-      const entry = `${agent.emoji} ${agent.name}: ${msg}`;
+      const agents = agentsRef.current;
+      const a = agents[Math.floor(Math.random() * agents.length)];
+      const t = tasks[Math.floor(Math.random() * tasks.length)];
+      const entry = `${a.isDirector ? '⭐' : '·'} ${a.name} (${a.role}): ${t}`;
       tickerRef.current = [entry, ...tickerRef.current.slice(0, 4)];
       setTicker([...tickerRef.current]);
-    }, 3500);
+    }, 4000);
     return () => clearInterval(id);
   }, []);
 
-  const selectedAgentData = selectedAgent ? agents.find(a => a.slug === selectedAgent) : null;
-  const agentsByDept      = (deptId: string) => agents.filter(a => a.dept === deptId);
+  // Animation loop
+  useEffect(() => {
+    const display = displayRef.current;
+    if (!display) return;
+    display.width  = VW;
+    display.height = VH;
+    const ctx = display.getContext('2d')!;
+    // Crisp pixel art rendering
+    ctx.imageSmoothingEnabled = false;
+
+    let frame = 0;
+
+    function tick() {
+      frame++;
+      const agents = agentsRef.current;
+
+      // Update agent positions & states
+      agents.forEach(agent => {
+        // Count down state timer
+        agent.stateTimer--;
+        if (agent.stateTimer <= 0) {
+          const [ntx, nty, nstate] = pickWanderTarget(agent);
+          agent.tx = ntx; agent.ty = nty;
+          agent.state = nstate;
+          agent.stateTimer = 180 + Math.floor(Math.random() * 400);
+        }
+
+        // Move toward target
+        const dist2 = distSq(agent.x, agent.y, agent.tx, agent.ty);
+        if (dist2 > 4) {
+          agent.state = 'walk';
+          const speed = agent.isDirector ? 1.0 : 0.8;
+          const dx = agent.tx - agent.x;
+          const dy = agent.ty - agent.y;
+          const d = Math.sqrt(dist2);
+          agent.x += (dx / d) * speed;
+          agent.y += (dy / d) * speed;
+          // Set direction
+          if (Math.abs(dx) > Math.abs(dy)) {
+            agent.dir = dx > 0 ? 'R' : 'L';
+          } else {
+            agent.dir = dy > 0 ? 'D' : 'U';
+          }
+          // Walk animation
+          agent.walkF = Math.floor(frame / 6) % 2;
+        } else {
+          // At destination
+          agent.x = agent.tx;
+          agent.y = agent.ty;
+          if (agent.state === 'walk') {
+            agent.state = distSq(agent.x, agent.y, agent.homeX, agent.homeY) < 4 ? 'sit' : 'stand';
+          }
+          agent.walkF = 0;
+        }
+
+        // Idle talk animation
+        agent.idleTick = (agent.idleTick + 1) % 240;
+        if (agent.state === 'stand' && agent.idleTick === 100) {
+          agent.state = 'talk';
+        } else if (agent.state === 'talk' && agent.idleTick > 130) {
+          agent.state = 'stand';
+        }
+      });
+
+      // Draw background
+      ctx.clearRect(0, 0, VW, VH);
+      if (bgCanvasRef.current) {
+        ctx.drawImage(bgCanvasRef.current, 0, 0);
+      }
+
+      // Screen glow on working monitors (flicker)
+      if (frame % 60 < 3) {
+        agents.filter(a => a.state === 'sit').forEach(a => {
+          const room = roomForDept(a.dept);
+          if (!room) return;
+          const dp = room.deskPositions[a.isDirector ? 0 : 1] ?? room.deskPositions[0];
+          ctx.fillStyle = 'rgba(0,255,153,0.08)';
+          ctx.fillRect(dp.x - 3, dp.y - 7, 8, 5);
+        });
+      }
+
+      // Draw agents (sort by y for depth order)
+      const sorted = [...agents].sort((a, b) => a.y - b.y);
+      sorted.forEach(agent => {
+        const isSelected = selectedAgent?.id === agent.id;
+        // Selection ring
+        if (isSelected) {
+          ctx.fillStyle = agent.shirt + '60';
+          ctx.beginPath();
+          ctx.ellipse(agent.x + 5, agent.y + 16, 10, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Speech bubble when talking
+        if (agent.state === 'talk' && agent.idleTick > 100 && agent.idleTick < 130) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(agent.x + 8, agent.y - 14, 20, 8);
+          ctx.fillStyle = '#333333';
+          ctx.font = '4px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('...', agent.x + 10, agent.y - 8);
+        }
+        drawChar(
+          ctx,
+          Math.round(agent.x), Math.round(agent.y),
+          agent.shirt, agent.hair, agent.skin,
+          agent.walkF, agent.state, agent.dir,
+          agent.isDirector,
+          isSelected ? agent.name : undefined,
+        );
+      });
+
+      // HUD: live agent count
+      const working = agents.filter(a => a.state === 'sit').length;
+      const walking = agents.filter(a => a.state === 'walk').length;
+      const meeting = agents.filter(a => a.state === 'meet').length;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(VW - 110, VH - 16, 110, 16);
+      ctx.fillStyle = '#CCCCCC';
+      ctx.font = '5px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`🖥 ${working} работают  🚶 ${walking} ходят  👥 ${meeting} встреча`, VW - 108, VH - 6);
+
+      rafRef.current = requestAnimationFrame(tick);
+    }
+
+    rafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [selectedAgent]);
 
   return (
-    <div className="relative flex flex-col h-full bg-[#09090B] select-none">
-
-      {/* Office floor */}
-      <div className="flex-1 p-4 overflow-auto">
-        <div className="flex items-center gap-2 mb-4 px-1">
-          <div className="text-xs text-zinc-700 uppercase tracking-widest">Этаж 1 — AI Office HQ</div>
-          <div className="flex-1 h-px bg-zinc-800/50" />
-          <div className="text-xs text-zinc-700">Алматы · Башня Нур-Алем</div>
-        </div>
-
-        <div className="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-          {/* Row 0: Chief of Staff — full width */}
-          <div className="col-span-3">
-            <Room room={ROOMS[0]} agents={agentsByDept('exec')} selectedAgent={selectedAgent} onAgentClick={setSelectedAgent} />
-          </div>
-
-          {/* Row 1: CTO, COO, CMO */}
-          {ROOMS.slice(1, 4).map(room => (
-            <Room key={room.id} room={room} agents={agentsByDept(room.id)} selectedAgent={selectedAgent} onAgentClick={setSelectedAgent} />
-          ))}
-
-          {/* Row 2: CCO, CAO, CMI */}
-          {ROOMS.slice(4, 7).map(room => (
-            <Room key={room.id} room={room} agents={agentsByDept(room.id)} selectedAgent={selectedAgent} onAgentClick={setSelectedAgent} />
-          ))}
-
-          {/* Row 3: CPO, CQA, R&D */}
-          {ROOMS.slice(7, 10).map(room => (
-            <Room key={room.id} room={room} agents={agentsByDept(room.id)} selectedAgent={selectedAgent} onAgentClick={setSelectedAgent} />
-          ))}
-
-          {/* Row 4: Mobileography Studio (center) */}
-          <div className="col-start-2">
-            <Room room={ROOMS[10]} agents={agentsByDept('mob')} selectedAgent={selectedAgent} onAgentClick={setSelectedAgent} />
-          </div>
+    <div className="flex flex-col h-full bg-[#09090B]">
+      {/* Canvas */}
+      <div className="flex-1 flex items-center justify-center overflow-hidden p-2">
+        <div className="relative" style={{ width: VW * SCALE, height: VH * SCALE }}>
+          <canvas
+            ref={displayRef}
+            onClick={handleClick}
+            style={{
+              width: VW * SCALE,
+              height: VH * SCALE,
+              imageRendering: 'pixelated',
+              cursor: 'pointer',
+              borderRadius: 8,
+              border: '2px solid #27272A',
+            }}
+          />
         </div>
       </div>
+
+      {/* Selected agent panel */}
+      {selectedAgent && (
+        <div
+          className="absolute bottom-14 right-4 w-64 rounded-xl border border-zinc-700 bg-zinc-900/95 backdrop-blur-sm p-4 z-30"
+          style={{ borderLeftColor: selectedAgent.shirt, borderLeftWidth: 3 }}
+        >
+          <div className="flex items-center justify-between mb-2">
+            <div>
+              <div className="text-sm font-bold text-white">{selectedAgent.name}</div>
+              <div className="text-xs text-zinc-400">{selectedAgent.role}</div>
+            </div>
+            <button onClick={() => setSelectedAgent(null)} className="text-zinc-600 hover:text-white text-xs">✕</button>
+          </div>
+          <div className="space-y-1 text-xs">
+            <div className="flex justify-between">
+              <span className="text-zinc-500">Отдел</span>
+              <span className="text-zinc-200 uppercase">{selectedAgent.dept}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-zinc-500">Статус</span>
+              <span className="text-zinc-200">
+                {selectedAgent.state === 'sit' ? '🖥 Работает' :
+                 selectedAgent.state === 'walk' ? '🚶 Идёт' :
+                 selectedAgent.state === 'meet' ? '👥 На встрече' :
+                 selectedAgent.state === 'talk' ? '💬 Общается' : '⌛ Стоит'}
+              </span>
+            </div>
+            {selectedAgent.isDirector && (
+              <div className="flex justify-between">
+                <span className="text-zinc-500">Позиция</span>
+                <span className="text-yellow-400">⭐ Директор</span>
+              </div>
+            )}
+            <div className="mt-2 rounded px-2 py-1 text-zinc-300" style={{ background: selectedAgent.shirt + '20' }}>
+              {selectedAgent.taskText}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Activity ticker */}
       <div className="shrink-0 border-t border-zinc-800/60 bg-[#0C0C0F] px-4 py-2 flex items-center gap-3">
         <span className="text-[10px] font-semibold text-lime-400 uppercase tracking-widest shrink-0">LIVE</span>
-        <div className="flex-1 overflow-hidden relative h-4">
+        <div className="flex-1 overflow-hidden h-4 relative">
           {ticker.map((msg, i) => (
-            <div
-              key={i}
-              className="absolute text-[11px] text-zinc-500 whitespace-nowrap transition-all duration-500"
-              style={{ top: `${i * 20}px`, opacity: 1 - i * 0.25 }}
-            >
+            <div key={i} className="absolute text-[11px] text-zinc-500 whitespace-nowrap transition-all duration-500"
+              style={{ top: `${i * 20}px`, opacity: 1 - i * 0.25 }}>
               {msg}
             </div>
           ))}
         </div>
-        <div className="flex gap-3 shrink-0">
-          {[
-            { label: 'Работают', value: agents.filter(a => a.status === 'working').length,  color: '#5BC6F2' },
-            { label: 'Думают',   value: agents.filter(a => a.status === 'thinking').length, color: '#F4C55A' },
-            { label: 'Активны',  value: agents.filter(a => a.status === 'active').length,   color: '#3FD99A' },
-          ].map(({ label, value, color }) => (
-            <div key={label} className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />
-              <span className="text-[10px] text-zinc-600">{value} {label}</span>
-            </div>
-          ))}
+        <div className="text-[10px] text-zinc-700 shrink-0">
+          {agentsRef.current.length} агентов · нажми на персонажа
         </div>
       </div>
-
-      {/* Agent detail panel */}
-      {selectedAgentData && (
-        <AgentDetailPanel agent={selectedAgentData} onClose={() => setSelectedAgent(null)} />
-      )}
-
-      {/* ─── CSS Animations ─── */}
-      <style>{`
-        /* Agent head movements per status */
-        @keyframes headWork {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          25%       { transform: translateY(-2px) rotate(-2deg); }
-          75%       { transform: translateY(-1px) rotate(1deg); }
-        }
-        @keyframes headThink {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          30%       { transform: translateY(-1px) rotate(-4deg); }
-          70%       { transform: translateY(-1px) rotate(4deg); }
-        }
-        @keyframes headActive {
-          0%, 100% { transform: translateY(0px); }
-          50%       { transform: translateY(-2px); }
-        }
-        @keyframes headIdle {
-          0%, 100% { transform: translateY(0px); }
-          50%       { transform: translateY(-1px); }
-        }
-
-        /* Keyboard pressing */
-        @keyframes keyboardType {
-          from { transform: scaleY(1);    opacity: 0.8; }
-          to   { transform: scaleY(0.88); opacity: 1;   }
-        }
-
-        /* Monitor screen ambient glow */
-        @keyframes screenGlow {
-          0%, 100% { opacity: 0.5; }
-          50%       { opacity: 1;   }
-        }
-
-        /* Code line pulse */
-        @keyframes codeLine {
-          0%, 100% { opacity: 1;   }
-          50%       { opacity: 0.4; }
-        }
-
-        /* Text cursor blink */
-        @keyframes cursorBlink {
-          0%, 100% { opacity: 1; }
-          50%       { opacity: 0; }
-        }
-
-        /* Scan bar running across bottom of screen */
-        @keyframes progressScan {
-          0%   { width: 0%;   margin-left: 0%;   }
-          40%  { width: 55%;  margin-left: 20%;  }
-          100% { width: 0%;   margin-left: 100%; }
-        }
-      `}</style>
     </div>
   );
 }
