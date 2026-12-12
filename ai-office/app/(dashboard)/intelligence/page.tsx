@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getConnectionStatus } from '@/lib/resti-connector';
+import { getConnectionStatus } from '@/lib/resti-status';
 
 // Known from resti-closers source code (DEFAULT_SETTINGS in core.js)
 const KNOWN_CLOSERS = ['Аян', 'Тельжан'];

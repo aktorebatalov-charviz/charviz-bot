@@ -1,8 +1,11 @@
 // Firebase Admin SDK connector для Resti City
 // Требует: RESTI_FIREBASE_PROJECT_ID, RESTI_FIREBASE_CLIENT_EMAIL, RESTI_FIREBASE_PRIVATE_KEY
-// Пока не подключён — возвращает NEEDS_CONNECTION ошибки
+// ВАЖНО: Импортировать только из API routes, НЕ из Server Components / pages
+// (firebase-admin — необязательная зависимость, Turbopack разрешает статически)
 
-export type ConnectionStatus = 'connected' | 'needs_credentials' | 'error';
+export type { ConnectionStatus } from './resti-status';
+export { getConnectionStatus } from './resti-status';
+import type { ConnectionStatus } from './resti-status';
 
 export interface RestiClient {
   id: string;
@@ -66,11 +69,6 @@ function isConfigured(): boolean {
     process.env.RESTI_FIREBASE_CLIENT_EMAIL &&
     process.env.RESTI_FIREBASE_PRIVATE_KEY
   );
-}
-
-export function getConnectionStatus(): ConnectionStatus {
-  if (!isConfigured()) return 'needs_credentials';
-  return 'connected'; // Verified on first real call
 }
 
 export async function fetchRestiData(): Promise<RestiData> {
